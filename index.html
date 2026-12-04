@@ -28,6 +28,14 @@
             🏠 Início da Loja
         </a>
 
+        <a href="#favoritos" class="nav-btn">
+            ❤️ Favoritos <span id="contador-favoritos" class="contador-nav">0</span>
+        </a>
+
+        <a href="#carrinho" class="nav-btn">
+            🛒 Carrinho <span id="contador-carrinho" class="contador-nav">0</span>
+        </a>
+
         <a href="admin.html" class="nav-btn">
             ⚙️ Administração
         </a>
@@ -86,10 +94,24 @@
 
         </div>
 
+        <!-- FAVORITOS -->
+        <section id="favoritos" class="secao-lista">
+            <h2>❤️ Meus Favoritos</h2>
+            <p class="descricao-secao">Os produtos que você marcou com o coração aparecem aqui.</p>
+            <div id="lista-favoritos" class="produtos">
+                <p class="mensagem-vazia">Você ainda não adicionou favoritos.</p>
+            </div>
+        </section>
+
         <!-- CARRINHO -->
-        <section class="carrinho">
+        <section id="carrinho" class="carrinho">
             <h2>🛒 Meu Carrinho</h2>
-            <p>Seu carrinho está vazio.</p>
+            <div id="lista-carrinho">
+                <p class="mensagem-vazia">Seu carrinho está vazio.</p>
+            </div>
+            <div id="resumo-carrinho" class="resumo-carrinho" hidden>
+                <p>Total: <strong id="total-carrinho">R$ 0,00</strong></p>
+            </div>
         </section>
 
     </main>
