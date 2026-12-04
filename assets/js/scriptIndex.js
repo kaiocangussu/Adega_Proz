@@ -421,6 +421,7 @@ function carregarCarrinho() {
 // ======================================
 
 function atualizarContadores() {
+    atualizarFlutuante();
     const contadorFavoritos = document.getElementById("contador-favoritos");
     const contadorCarrinho = document.getElementById("contador-carrinho");
 
@@ -516,3 +517,34 @@ carregarProdutos();
 carregarFavoritos();
 carregarCarrinho();
 atualizarContadores();
+
+// ======================================
+// CARRINHO FLUTUANTE E CHECKOUT SIMULADO
+// ======================================
+const painel = document.getElementById("carrinho");
+const checkout = document.getElementById("checkout");
+const confirmado = document.getElementById("pedido-confirmado");
+const finalizar = document.getElementById("finalizar-compra");
+function abrirCarrinho() { if (!painel.open) painel.showModal(); }
+document.getElementById("carrinho-flutuante").addEventListener("click", abrirCarrinho);
+document.getElementById("nav-carrinho").addEventListener("click", event => { event.preventDefault(); abrirCarrinho(); });
+document.getElementById("fechar-carrinho").addEventListener("click", () => painel.close());
+function atualizarFlutuante() {
+    const itens = obterCarrinho();
+    document.getElementById("contador-flutuante").textContent = itens.reduce((s,i) => s + Number(i.quantidade),0);
+    document.getElementById("finalizar-compra").disabled = !itens.length;
+    document.getElementById("total-checkout").textContent = formatarPreco(itens.reduce((s,i) => s + Number(i.produto.preco)*Number(i.quantidade),0));
+}
+finalizar.addEventListener("click", () => { if (!obterCarrinho().length) return; atualizarFlutuante(); painel.close(); checkout.showModal(); });
+document.getElementById("voltar-carrinho").addEventListener("click", () => { checkout.close(); abrirCarrinho(); });
+document.getElementById("form-pedido").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!obterCarrinho().length) { checkout.close(); abrirCarrinho(); return; }
+    const total = document.getElementById("total-checkout").textContent;
+    document.getElementById("resumo-pedido").textContent = "Total simulado: " + total;
+    salvarDados(CHAVE_CARRINHO, []);
+    carregarCarrinho(); atualizarContadores();
+    event.target.reset(); checkout.close(); confirmado.showModal();
+});
+document.getElementById("continuar-comprando").addEventListener("click", () => confirmado.close());
+atualizarFlutuante();
