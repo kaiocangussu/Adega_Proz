@@ -211,6 +211,7 @@ formCadastro.addEventListener("submit", async (event) => {
     }
 
     const produto = {
+        ...produtoAnterior, // Preserva o ID e outros dados do produto ao editar.
         nome,
         preco,
         categoria,
