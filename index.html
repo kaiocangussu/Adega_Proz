@@ -36,6 +36,10 @@
             🛒 Carrinho <span id="contador-carrinho" class="contador-nav">0</span>
         </a>
 
+        <button type="button" id="nav-compras" class="nav-btn" aria-haspopup="dialog" aria-controls="minhas-compras">
+            🧾 Minhas compras
+        </button>
+
         <a href="admin.html" class="nav-btn">
             ⚙️ Administração
         </a>
@@ -120,10 +124,24 @@
  <label>Endereço de entrega<input name="endereco" required autocomplete="off"></label>
  <label>Forma de pagamento<select name="pagamento" required><option value="">Selecione</option><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label>
  <p>Total: <strong id="total-checkout"></strong></p>
+ <p id="erro-pedido" class="erro-pedido" role="alert" hidden></p>
  <button class="btn-comprar" type="submit">Confirmar pedido simulado</button>
  </form>
 </dialog>
-<dialog id="pedido-confirmado" class="painel-carrinho checkout"><h2>✓ Pedido simulado realizado!</h2><p>Nenhuma cobrança foi efetuada.</p><p id="resumo-pedido"></p><button class="btn-comprar" id="continuar-comprando" type="button">Continuar comprando</button></dialog>
+<dialog id="pedido-confirmado" class="painel-carrinho checkout" aria-labelledby="titulo-confirmacao">
+    <h2 id="titulo-confirmacao">✓ Pedido simulado realizado!</h2>
+    <p>Nenhuma cobrança foi efetuada.</p>
+    <p id="resumo-pedido"></p>
+    <button class="btn-comprar" id="continuar-comprando" type="button">Continuar comprando</button>
+    <button class="nav-btn" id="ver-compras" type="button">Ver minhas compras</button>
+</dialog>
+
+<dialog id="minhas-compras" class="painel-carrinho painel-compras" aria-labelledby="titulo-compras">
+    <button type="button" id="fechar-compras" class="fechar-painel" aria-label="Fechar minhas compras" autofocus>×</button>
+    <h2 id="titulo-compras">🧾 Minhas compras</h2>
+    <p class="nota-teste">Pedidos simulados, salvos apenas neste navegador. Nenhuma cobrança é feita.</p>
+    <div id="lista-compras"></div>
+</dialog>
 
     <!-- RODAPÉ -->
     <footer>
@@ -132,6 +150,7 @@
     </footer>
 
     <script src="assets/js/catalogo-demo.js"></script>
+    <script src="assets/js/historico-compras.js"></script>
     <script src="assets/js/scriptIndex.js"></script>
 
 </body>

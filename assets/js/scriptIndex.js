@@ -535,16 +535,39 @@ function atualizarFlutuante() {
     document.getElementById("finalizar-compra").disabled = !itens.length;
     document.getElementById("total-checkout").textContent = formatarPreco(itens.reduce((s,i) => s + Number(i.produto.preco)*Number(i.quantidade),0));
 }
-finalizar.addEventListener("click", () => { if (!obterCarrinho().length) return; atualizarFlutuante(); painel.close(); checkout.showModal(); });
+const erroPedido = document.getElementById("erro-pedido");
+finalizar.addEventListener("click", () => {
+    if (!obterCarrinho().length) return;
+    erroPedido.hidden = true;
+    atualizarFlutuante();
+    painel.close();
+    checkout.showModal();
+});
 document.getElementById("voltar-carrinho").addEventListener("click", () => { checkout.close(); abrirCarrinho(); });
 document.getElementById("form-pedido").addEventListener("submit", event => {
     event.preventDefault();
-    if (!obterCarrinho().length) { checkout.close(); abrirCarrinho(); return; }
-    const total = document.getElementById("total-checkout").textContent;
-    document.getElementById("resumo-pedido").textContent = "Total simulado: " + total;
+    const carrinho = obterCarrinho();
+    if (!carrinho.length) { checkout.close(); abrirCarrinho(); return; }
+    erroPedido.hidden = true;
+
+    const pagamento = event.currentTarget.elements.pagamento.value;
+    let pedido;
+    try {
+        // Salva uma cópia dos itens antes de limpar o carrinho.
+        pedido = historicoCompras.registrar(carrinho, pagamento);
+    } catch {
+        erroPedido.textContent = "Não foi possível salvar o pedido. O carrinho foi mantido. Confira se o navegador permite salvar dados deste site e tente novamente.";
+        erroPedido.hidden = false;
+        return;
+    }
+
+    document.getElementById("resumo-pedido").textContent = "Total simulado: " + formatarPreco(pedido.totalCentavos / 100);
     salvarDados(CHAVE_CARRINHO, []);
-    carregarCarrinho(); atualizarContadores();
-    event.target.reset(); checkout.close(); confirmado.showModal();
+    carregarCarrinho();
+    atualizarContadores();
+    event.currentTarget.reset();
+    checkout.close();
+    confirmado.showModal();
 });
 document.getElementById("continuar-comprando").addEventListener("click", () => confirmado.close());
 atualizarFlutuante();

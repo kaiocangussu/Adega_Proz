@@ -724,3 +724,30 @@ footer {
 .checkout input,.checkout select {display:block;width:100%;margin-top:8px;padding:12px;background:#101010;color:white;border:1px solid #666;border-radius:6px;font:inherit;}
 .checkout p {margin:15px 0;}
 .resumo-carrinho[hidden] {display:none;}
+
+/* Histórico de pedidos simulados */
+button.nav-btn { font-family: inherit; background: transparent; cursor: pointer; }
+button.nav-btn:hover { background: var(--dourado); }
+#ver-compras { margin-top: 12px; width: 100%; }
+.painel-compras h2 { margin-bottom: 10px; }
+.compra-cartao {
+    margin: 0 0 14px;
+    padding: 16px;
+    border: 1px solid #705a30;
+    border-radius: 10px;
+    background: var(--grafite-claro);
+}
+.compra-cartao h3, .compra-total { color: var(--dourado-claro); font-size: 1rem; }
+.compra-pagamento { color: var(--cinza); font-size: .875rem; margin: 6px 0 12px; }
+.compra-itens { list-style: none; padding: 0; margin: 0; }
+.compra-itens li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid #ffffff22;
+    font-size: .9rem;
+}
+.compra-itens li span { overflow-wrap: anywhere; }
+.compra-total { text-align: right; margin: 10px 0 0; font-weight: bold; }
+.checkout .erro-pedido { color: #ffbdbd; font-size: .875rem; }
