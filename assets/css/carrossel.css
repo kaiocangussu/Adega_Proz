@@ -1,0 +1,47 @@
+.vitrine {
+    --vitrine-ouro: #ffe1a3;
+    width: min(1100px, calc(100% - 2rem));
+    margin: 1.5rem auto;
+    border: 1px solid #80584b;
+    border-radius: 1.15rem;
+    color: #fff7e8;
+    background: radial-gradient(ellipse at 85% 5%, #472134, #21131b 65%);
+    overflow: hidden;
+}
+.slide-vitrine {
+    min-height: 260px;
+    padding: clamp(1.25rem, 4vw, 3rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr);
+    align-items: center;
+    gap: clamp(1rem, 4vw, 3rem);
+}
+.texto-vitrine { text-align: left; overflow-wrap: anywhere; }
+.texto-vitrine h2 { color: #fff7e8; font-size: clamp(1.65rem, 5vw, 3.35rem); line-height: 1.08; margin: .6rem 0 .8rem; }
+.texto-vitrine p { margin: .4rem 0; }
+.selo-vitrine { color: var(--vitrine-ouro); font-size: .78rem; letter-spacing: .12em; font-weight: 700; }
+.detalhe-vitrine { color: #f6e2d1; }
+.link-vitrine {
+    display: inline-block;
+    padding: .65rem .95rem;
+    margin-top: .65rem;
+    background: var(--vitrine-ouro);
+    border: 0;
+    border-radius: .5rem;
+    color: #2d1720;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.imagem-vitrine { display: block; width: 100%; height: clamp(150px, 22vw, 250px); object-fit: contain; border-radius: .8rem; }
+.controles-vitrine:not([hidden]) { display: flex; justify-content: space-between; gap: .75rem; align-items: center; padding: .55rem clamp(1rem, 4vw, 3rem) 1rem; }
+.setas-vitrine { display: flex; align-items: center; gap: .65rem; }
+.controles-vitrine button { min-width: 44px; min-height: 44px; padding: .35rem .75rem; background: #291b24; color: #fff4e7; border: 1px solid #9a7365; border-radius: .5rem; font: inherit; cursor: pointer; }
+.setas-vitrine button { font-size: 1.4rem; }
+.vitrine :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.status-vitrine { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+@media (max-width: 540px) {
+    .slide-vitrine { grid-template-columns: 1fr; min-height: 345px; gap: .65rem; }
+    .imagem-vitrine { height: 145px; }
+}

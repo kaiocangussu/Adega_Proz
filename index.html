@@ -10,6 +10,7 @@
     <title>Adega de Moc</title>
 
     <link rel="stylesheet" href="assets/css/index.css">
+    <link rel="stylesheet" href="assets/css/carrossel.css">
 </head>
 
 <body>
@@ -46,9 +47,25 @@
     </nav>
 
     <!-- BANNER -->
-    <section class="banner">
-        <h2>Bem-vindo à Adega de Moc!</h2>
-        <p>Encontre suas bebidas favoritas em um só lugar.</p>
+    <section class="vitrine" aria-label="Destaques da Adega" aria-roledescription="carrossel">
+        <div id="slides-vitrine" aria-live="off">
+            <div class="slide-vitrine">
+                <div class="texto-vitrine">
+                    <p class="selo-vitrine">ADEGA DE MOC</p>
+                    <h2>Encontre sua próxima bebida favorita</h2>
+                    <a class="link-vitrine" href="#catalogo">Ver catálogo</a>
+                </div>
+            </div>
+        </div>
+        <div id="controles-vitrine" class="controles-vitrine" hidden>
+            <button type="button" id="pausar-vitrine" aria-controls="slides-vitrine">Pausar</button>
+            <div class="setas-vitrine">
+                <button type="button" id="vitrine-anterior" aria-label="Destaque anterior">‹</button>
+                <span id="posicao-vitrine" aria-hidden="true"></span>
+                <button type="button" id="vitrine-proximo" aria-label="Próximo destaque">›</button>
+            </div>
+        </div>
+        <p class="status-vitrine" id="status-vitrine" role="status"></p>
     </section>
 
     <!-- PESQUISA -->
@@ -61,7 +78,7 @@
     </div>
 
     <!-- CATÁLOGO -->
-    <main>
+    <main id="catalogo">
 
         <h2>Nosso Catálogo</h2>
 
@@ -171,6 +188,7 @@
     <script src="assets/js/resumo-pedido.js"></script>
     <script src="assets/js/historico-compras.js"></script>
     <script src="assets/js/scriptIndex.js"></script>
+    <script src="assets/js/carrossel.js"></script>
 
 </body>
 </html>

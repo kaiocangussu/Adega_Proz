@@ -20,3 +20,7 @@ O painel permite informar o estoque por produto. Produtos antigos sem estoque ca
 ## Promoção do Dia
 
 No painel, edite um produto e preencha a data da oferta e o preço promocional, menor que o normal. A oferta vale nesse dia, pelo horário de Brasília, e o preço normal volta depois. Na loja, a oferta tem destaque e pode ser filtrada em **Promoção do Dia**. O carrinho e o checkout usam o preço vigente; pedidos antigos preservam o valor pago. O cupom acadêmico `ADEGA10` pode ser usado sobre o preço promocional. A configuração é local ao navegador, como o restante do catálogo.
+
+## Carrossel da página inicial
+
+O carrossel mostra a oferta vigente (ou o banner do cupom ADEGA10) e até três produtos em estoque com imagem cadastrada. O JavaScript fica em `assets/js/carrossel.js`, e o visual em `assets/css/carrossel.css`. Dá para navegar com as setas e pausar; a preferência do dispositivo por movimento reduzido desativa a rotação inicial.
