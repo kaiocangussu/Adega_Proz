@@ -10,6 +10,28 @@ window.Catalogo = (() => {
         { id: "demo-suco", nome: "Suco de Uva Flor da Serra", preco: 12.90, categoria: "Outras bebidas", imagem: "assets/img/demo-suco.svg", promocao: true }
     ];
 
+    function obterIdProduto(produto) {
+        if (produto.id !== undefined && produto.id !== null) {
+            return String(produto.id);
+        }
+    
+        if (produto.codigo !== undefined && produto.codigo !== null) {
+            return String(produto.codigo);
+        }
+    
+        return [
+            produto.nome || "",
+            produto.categoria || "",
+            produto.preco ?? "",
+            produto.imagem || ""
+        ].join("::");
+    }
+
+    function obterEstoque(produto) {
+        if (produto.estoque === undefined) return 10;
+        return Number.isSafeInteger(produto.estoque) && produto.estoque >= 0 ? produto.estoque : 0;
+    }
+
     function listar() {
         try {
             const produtos = JSON.parse(localStorage.getItem(CHAVE));
@@ -35,7 +57,7 @@ window.Catalogo = (() => {
         }
     }
 
-    return { CHAVE, listar, salvar, iniciar };
+    return { CHAVE, listar, salvar, iniciar, obterIdProduto, obterEstoque };
 })();
 
 window.Catalogo.iniciar();

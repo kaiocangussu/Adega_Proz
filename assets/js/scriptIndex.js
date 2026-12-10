@@ -47,24 +47,7 @@ function salvarDados(chave, dados) {
 // IDENTIFICAÇÃO DOS PRODUTOS
 // ======================================
 
-// Usa o ID/código do cadastro quando existir.
-// Caso contrário, cria uma identificação com os dados do produto.
-function obterIdProduto(produto) {
-    if (produto.id !== undefined && produto.id !== null) {
-        return String(produto.id);
-    }
-
-    if (produto.codigo !== undefined && produto.codigo !== null) {
-        return String(produto.codigo);
-    }
-
-    return [
-        produto.nome || "",
-        produto.categoria || "",
-        produto.preco ?? "",
-        produto.imagem || ""
-    ].join("::");
-}
+const { obterIdProduto, obterEstoque } = window.Catalogo;
 
 // ======================================
 // FORMATAÇÃO
@@ -136,13 +119,16 @@ function criarCartaoProduto(produto) {
         criarElemento("div", "preco", formatarPreco(produto.preco))
     );
 
+    const estoque = obterEstoque(produto);
+    if (!estoque) artigo.appendChild(criarElemento("p", "estoque-esgotado", "Esgotado"));
     // Botão de adicionar ao carrinho.
     const botaoCarrinho = criarElemento(
         "button",
         "btn-comprar",
-        "Adicionar ao carrinho"
+        estoque ? "Adicionar ao carrinho" : "Indisponível"
     );
     botaoCarrinho.type = "button";
+    botaoCarrinho.disabled = estoque === 0;
     botaoCarrinho.dataset.acao = "adicionar-carrinho";
     botaoCarrinho.dataset.idProduto = id;
     artigo.appendChild(botaoCarrinho);
@@ -281,49 +267,52 @@ function carregarFavoritos() {
 // CARRINHO
 // ======================================
 
-function adicionarAoCarrinho(id) {
-    const produto = window.Catalogo.listar().find(
-        item => obterIdProduto(item) === id
-    );
+function mensagemCarrinho(texto) {
+    document.getElementById("mensagem-carrinho").textContent = texto;
+}
 
-    if (!produto) return;
-
-    const carrinho = obterCarrinho();
-    const itemExistente = carrinho.find(item => item.id === id);
-
-    if (itemExistente) {
-        itemExistente.quantidade += 1;
-    } else {
-        carrinho.push({
-            id,
-            produto,
-            quantidade: 1
-        });
+function incluirNoCarrinho(carrinho, produto, quantidade) {
+    const id = obterIdProduto(produto);
+    const existente = carrinho.find(item => item.id === id);
+    const atual = Number(existente?.quantidade) || 0;
+    const disponivel = Math.max(0, obterEstoque(produto) - atual);
+    const adicionar = Math.min(disponivel, quantidade);
+    if (adicionar > 0) {
+        if (existente) Object.assign(existente, { produto, quantidade: atual + adicionar });
+        else carrinho.push({ id, produto, quantidade: adicionar });
     }
+    return adicionar;
+}
 
+function adicionarAoCarrinho(id) {
+    const produto = window.Catalogo.listar().find(item => obterIdProduto(item) === id);
+    if (!produto) return;
+    const carrinho = obterCarrinho();
+    if (!incluirNoCarrinho(carrinho, produto, 1)) {
+        mensagemCarrinho("Você já atingiu o limite de estoque de " + produto.nome + ".");
+        abrirCarrinho();
+        return;
+    }
+    mensagemCarrinho("");
     salvarDados(CHAVE_CARRINHO, carrinho);
     carregarCarrinho();
     atualizarContadores();
 }
 
 function alterarQuantidade(id, variacao) {
+    if (variacao > 0) return adicionarAoCarrinho(id);
     const carrinho = obterCarrinho();
     const item = carrinho.find(produto => produto.id === id);
-
     if (!item) return;
-
-    item.quantidade += variacao;
-
-    const carrinhoAtualizado = carrinho.filter(
-        produto => produto.quantidade > 0
-    );
-
-    salvarDados(CHAVE_CARRINHO, carrinhoAtualizado);
+    item.quantidade = Number(item.quantidade) + variacao;
+    mensagemCarrinho("");
+    salvarDados(CHAVE_CARRINHO, carrinho.filter(produto => produto.quantidade > 0));
     carregarCarrinho();
     atualizarContadores();
 }
 
 function removerDoCarrinho(id) {
+    mensagemCarrinho("");
     const carrinhoAtualizado = obterCarrinho().filter(
         item => item.id !== id
     );
@@ -351,9 +340,11 @@ function carregarCarrinho() {
     }
 
     let total = 0;
+    const catalogo = window.Catalogo.listar();
 
     carrinho.forEach(item => {
-        const produto = item.produto || {};
+        const produtoAtual = catalogo.find(produto => obterIdProduto(produto) === String(item.id));
+        const produto = produtoAtual || item.produto || {};
         const quantidade = Math.max(1, Number(item.quantidade) || 1);
         const precoUnitario = Number(produto.preco) || 0;
         const subtotal = precoUnitario * quantidade;
@@ -389,6 +380,12 @@ function carregarCarrinho() {
 
         const aumentar = criarElemento("button", "btn-quantidade", "+");
         aumentar.type = "button";
+        aumentar.disabled = !produtoAtual || quantidade >= obterEstoque(produtoAtual);
+        if (!produtoAtual || quantidade > obterEstoque(produtoAtual)) {
+            informacoes.appendChild(criarElemento("span", "", produtoAtual
+                ? "Disponível agora: " + obterEstoque(produtoAtual)
+                : "Produto indisponível. Remova para continuar."));
+        }
         aumentar.dataset.acao = "aumentar";
         aumentar.dataset.idProduto = item.id;
         aumentar.setAttribute("aria-label", "Aumentar quantidade");
@@ -504,21 +501,134 @@ window.addEventListener("storage", event => {
 });
 
 // ======================================
-// INICIALIZAÇÃO
-// ======================================
-
-carregarProdutos();
-carregarFavoritos();
-carregarCarrinho();
-atualizarContadores();
-
-// ======================================
 // CARRINHO FLUTUANTE E CHECKOUT SIMULADO
 // ======================================
 const painel = document.getElementById("carrinho");
 const checkout = document.getElementById("checkout");
 const confirmado = document.getElementById("pedido-confirmado");
+const painelCompras = document.getElementById("minhas-compras");
+
+function prepararCarrinho(carrinho, catalogo) {
+    const quantidades = new Map();
+    return carrinho.map(item => {
+        const id = String(item.id);
+        const produto = catalogo.find(atual => obterIdProduto(atual) === id);
+        const quantidade = Number(item.quantidade);
+        const acumulado = (quantidades.get(id) || 0) + quantidade;
+        if (!produto || !Number.isSafeInteger(quantidade) || quantidade < 1 || acumulado > obterEstoque(produto)) {
+            throw new Error("Revise a disponibilidade de " + (produto?.nome || item.produto?.nome || "um item") + " no carrinho.");
+        }
+        quantidades.set(id, acumulado);
+        return { id, produto, quantidade };
+    });
+}
+
+window.addEventListener("repetir-pedido", event => {
+    const catalogo = window.Catalogo.listar();
+    const carrinho = obterCarrinho();
+    const avisos = [];
+    let adicionados = 0;
+    for (const item of event.detail) {
+        if (!Number.isSafeInteger(item.quantidade) || item.quantidade < 1) continue;
+        const porNome = () => catalogo.filter(produto => produto.nome === item.nome);
+        const procurarAntigo = () => {
+            const encontrados = porNome();
+            return encontrados.length === 1 ? encontrados[0] : null;
+        };
+        // Pedidos anteriores a esta versão não têm ID; só usamos um nome sem duplicatas.
+        const produto = item.id
+            ? catalogo.find(produto => obterIdProduto(produto) === item.id)
+            : procurarAntigo();
+        const nome = produto?.nome || item.nome;
+        const adicionado = produto ? incluirNoCarrinho(carrinho, produto, item.quantidade) : 0;
+        adicionados += adicionado;
+        if (adicionado < item.quantidade) {
+            avisos.push(nome + ": " + (adicionado
+                ? adicionado + " de " + item.quantidade + " unidade(s) adicionada(s)."
+                : "nenhuma unidade disponível para adicionar."));
+        }
+    }
+    if (!adicionados) {
+        document.getElementById("mensagem-recompra").textContent = avisos.join("\n") || "Não foi possível repetir este pedido.";
+        return;
+    }
+    try {
+        salvarDados(CHAVE_CARRINHO, carrinho);
+    } catch {
+        document.getElementById("mensagem-recompra").textContent = "Não foi possível salvar o carrinho.";
+        return;
+    }
+    painelCompras.close();
+    mensagemCarrinho(["Itens adicionados com os preços atuais.", ...avisos].join("\n"));
+    carregarCarrinho();
+    atualizarContadores();
+    abrirCarrinho();
+});
 const finalizar = document.getElementById("finalizar-compra");
+const campoCupom = document.getElementById("codigo-cupom");
+const mensagemCupom = document.getElementById("mensagem-cupom");
+const botaoAplicarCupom = document.getElementById("aplicar-cupom");
+const botaoRemoverCupom = document.getElementById("remover-cupom");
+let cupomAplicado = "";
+
+function mostrarMensagemCupom(mensagem, erro = false) {
+    mensagemCupom.textContent = mensagem;
+    mensagemCupom.dataset.erro = String(erro);
+    if (erro) campoCupom.setAttribute("aria-invalid", "true");
+    else campoCupom.removeAttribute("aria-invalid");
+}
+
+function limparCupom() {
+    cupomAplicado = "";
+    campoCupom.value = "";
+    campoCupom.readOnly = false;
+    botaoAplicarCupom.hidden = false;
+    botaoRemoverCupom.hidden = true;
+    mostrarMensagemCupom("");
+}
+
+function aplicarCupom() {
+    if (cupomAplicado) return;
+    const codigo = resumoPedido.normalizarCupom(campoCupom.value);
+    if (!codigo) {
+        mostrarMensagemCupom("Digite um cupom.", true);
+        return;
+    }
+    const itens = obterCarrinho();
+    if (!itens.length) {
+        mostrarMensagemCupom("Adicione um item antes de aplicar o cupom.", true);
+        return;
+    }
+    try {
+        const resumo = resumoPedido.calcular(itens, codigo);
+        cupomAplicado = resumo.cupom;
+        campoCupom.value = cupomAplicado;
+        campoCupom.readOnly = true;
+        botaoAplicarCupom.hidden = true;
+        botaoRemoverCupom.hidden = false;
+        mostrarMensagemCupom("Cupom aplicado: " + resumo.percentual + "% de desconto.");
+        atualizarFlutuante();
+        botaoRemoverCupom.focus();
+    } catch {
+        mostrarMensagemCupom("Cupom inválido ou carrinho indisponível.", true);
+        campoCupom.focus();
+    }
+}
+
+botaoAplicarCupom.addEventListener("click", aplicarCupom);
+botaoRemoverCupom.addEventListener("click", () => {
+    limparCupom();
+    atualizarFlutuante();
+    campoCupom.focus();
+});
+campoCupom.addEventListener("input", () => mostrarMensagemCupom(""));
+campoCupom.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        aplicarCupom();
+    }
+});
+
 function abrirCarrinho() { if (!painel.open) painel.showModal(); }
 document.getElementById("carrinho-flutuante").addEventListener("click", abrirCarrinho);
 document.getElementById("nav-carrinho").addEventListener("click", event => { event.preventDefault(); abrirCarrinho(); });
@@ -527,11 +637,32 @@ function atualizarFlutuante() {
     const itens = obterCarrinho();
     document.getElementById("contador-flutuante").textContent = itens.reduce((s,i) => s + Number(i.quantidade),0);
     document.getElementById("finalizar-compra").disabled = !itens.length;
-    document.getElementById("total-checkout").textContent = formatarPreco(itens.reduce((s,i) => s + Number(i.produto.preco)*Number(i.quantidade),0));
+    if (!itens.length && cupomAplicado) limparCupom();
+    const subtotal = document.getElementById("subtotal-checkout");
+    const desconto = document.getElementById("desconto-checkout");
+    const linhaDesconto = document.getElementById("linha-desconto");
+    const total = document.getElementById("total-checkout");
+    try {
+        const resumo = resumoPedido.calcular(prepararCarrinho(itens, window.Catalogo.listar()), cupomAplicado);
+        subtotal.textContent = formatarPreco(resumo.subtotalCentavos / 100);
+        desconto.textContent = "−" + formatarPreco(resumo.descontoCentavos / 100);
+        linhaDesconto.hidden = !resumo.cupom;
+        total.textContent = formatarPreco(resumo.totalCentavos / 100);
+    } catch {
+        subtotal.textContent = total.textContent = "Indisponível";
+        linhaDesconto.hidden = true;
+    }
 }
 const erroPedido = document.getElementById("erro-pedido");
 finalizar.addEventListener("click", () => {
-    if (!obterCarrinho().length) return;
+    const itens = obterCarrinho();
+    if (!itens.length) return;
+    try {
+        prepararCarrinho(itens, window.Catalogo.listar());
+    } catch (erro) {
+        mensagemCarrinho(erro.message);
+        return;
+    }
     erroPedido.hidden = true;
     atualizarFlutuante();
     painel.close();
@@ -545,23 +676,52 @@ document.getElementById("form-pedido").addEventListener("submit", event => {
     erroPedido.hidden = true;
 
     const pagamento = event.currentTarget.elements.pagamento.value;
-    let pedido;
+    const produtosAnteriores = window.Catalogo.listar();
+    let itens;
     try {
-        // Salva uma cópia dos itens antes de limpar o carrinho.
-        pedido = historicoCompras.registrar(carrinho, pagamento);
+        itens = prepararCarrinho(carrinho, produtosAnteriores);
+    } catch (erro) {
+        erroPedido.textContent = erro.message;
+        erroPedido.hidden = false;
+        return;
+    }
+    let pedido;
+    let estoqueSalvo = false;
+    try {
+        const comprado = new Map();
+        for (const item of itens) comprado.set(item.id, (comprado.get(item.id) || 0) + item.quantidade);
+        const atualizado = produtosAnteriores.map(produto => {
+            const quantidade = comprado.get(obterIdProduto(produto));
+            return quantidade ? { ...produto, estoque: obterEstoque(produto) - quantidade } : produto;
+        });
+        window.Catalogo.salvar(atualizado);
+        estoqueSalvo = true;
+        pedido = historicoCompras.registrar(itens, pagamento, cupomAplicado);
     } catch {
-        erroPedido.textContent = "Não foi possível salvar o pedido. O carrinho foi mantido. Confira se o navegador permite salvar dados deste site e tente novamente.";
+        let aviso = "Não foi possível salvar o pedido. O carrinho foi mantido.";
+        if (estoqueSalvo) {
+            try { window.Catalogo.salvar(produtosAnteriores); }
+            catch { aviso += " Confira o estoque no painel antes de tentar novamente."; }
+        }
+        erroPedido.textContent = aviso;
         erroPedido.hidden = false;
         return;
     }
 
     document.getElementById("resumo-pedido").textContent = "Total simulado: " + formatarPreco(pedido.totalCentavos / 100);
     salvarDados(CHAVE_CARRINHO, []);
+    mensagemCarrinho("");
+    carregarProdutos();
+    carregarFavoritos();
     carregarCarrinho();
     atualizarContadores();
     event.currentTarget.reset();
+    limparCupom();
     checkout.close();
     confirmado.showModal();
 });
 document.getElementById("continuar-comprando").addEventListener("click", () => confirmado.close());
-atualizarFlutuante();
+carregarProdutos();
+carregarFavoritos();
+carregarCarrinho();
+atualizarContadores();

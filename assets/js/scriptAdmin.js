@@ -159,10 +159,13 @@ formCadastro.addEventListener("submit", async (event) => {
     );
 
     const categoria = document.getElementById("categoria").value.trim();
+    const campoEstoque = document.getElementById("estoque");
+    const estoque = Number(campoEstoque.value);
 
     if (
         !nome ||
         !categoria ||
+        campoEstoque.value === "" || !Number.isSafeInteger(estoque) || estoque < 0 ||
         !Number.isFinite(preco) ||
         preco <= 0
     ) {
@@ -195,10 +198,12 @@ formCadastro.addEventListener("submit", async (event) => {
     }
 
     const produto = {
-        ...produtoAnterior, // Preserva o ID e outros dados do produto ao editar.
+        ...produtoAnterior,
+        id: produtoAnterior ? window.Catalogo.obterIdProduto(produtoAnterior) : crypto.randomUUID(),
         nome,
         preco,
         categoria,
+        estoque,
         imagem
     };
 
@@ -245,7 +250,7 @@ function carregarProdutos() {
 
         listaProdutos.innerHTML = `
             <tr>
-                <td colspan="5">
+                <td colspan="6">
                     Nenhum produto cadastrado.
                 </td>
             </tr>
@@ -295,6 +300,9 @@ function carregarProdutos() {
         const colunaCategoria = document.createElement("td");
         colunaCategoria.textContent = produto.categoria;
 
+        const colunaEstoque = document.createElement("td");
+        colunaEstoque.textContent = window.Catalogo.obterEstoque(produto);
+
         // Ações
         const colunaAcoes = document.createElement("td");
 
@@ -321,6 +329,7 @@ function carregarProdutos() {
         linha.appendChild(colunaNome);
         linha.appendChild(colunaPreco);
         linha.appendChild(colunaCategoria);
+        linha.appendChild(colunaEstoque);
         linha.appendChild(colunaAcoes);
 
         listaProdutos.appendChild(linha);
@@ -342,6 +351,7 @@ function editarProduto(index) {
     document.getElementById("nome").value = produto.nome;
     document.getElementById("preco").value = produto.preco;
     document.getElementById("categoria").value = produto.categoria;
+    document.getElementById("estoque").value = window.Catalogo.obterEstoque(produto);
 
     isEditando = index;
     imagemSelecionada = null;
@@ -400,3 +410,12 @@ function excluirProduto(index) {
 // ======================================
 
 carregarProdutos();
+
+// Atualiza a tabela quando uma compra em outra aba muda o estoque.
+window.addEventListener("storage", event => {
+    if (event.key === window.Catalogo.CHAVE) {
+        // Cancela uma edição desatualizada antes de redesenhar a tabela.
+        if (isEditando !== null) formCadastro.reset();
+        carregarProdutos();
+    }
+});

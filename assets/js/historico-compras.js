@@ -16,28 +16,13 @@ const historicoCompras = (() => {
         return pedidos;
     }
 
-    function registrar(carrinho, pagamento) {
+    function registrar(carrinho, pagamento, cupom = "") {
         if (!["Pix", "Cartão", "Dinheiro"].includes(pagamento) || !carrinho.length) {
             throw new Error("Pedido inválido");
         }
 
-        const itens = carrinho.map(({ produto, quantidade }) => ({
-            nome: produto.nome,
-            quantidade: Number(quantidade),
-            precoCentavos: Math.round(Number(produto.preco) * 100)
-        }));
-        if (!itens.every(item =>
-            typeof item.nome === "string" &&
-            Number.isSafeInteger(item.quantidade) && item.quantidade > 0 &&
-            Number.isSafeInteger(item.precoCentavos) && item.precoCentavos >= 0
-        )) throw new Error("Item inválido");
-
-        const totalCentavos = itens.reduce(
-            (total, item) => total + item.precoCentavos * item.quantidade, 0
-        );
-        if (!Number.isSafeInteger(totalCentavos)) throw new Error("Total inválido");
-
-        const pedido = { data: new Date().toISOString(), pagamento, itens, totalCentavos };
+        const resumo = resumoPedido.calcular(carrinho, cupom);
+        const pedido = { data: new Date().toISOString(), pagamento, ...resumo };
         localStorage.setItem(CHAVE, JSON.stringify([pedido, ...ler()]));
         return pedido;
     }
@@ -74,7 +59,21 @@ const historicoCompras = (() => {
                     );
                     itens.append(linha);
                 }
-                cartao.append(itens, elemento("p", "Total: " + moeda.format(pedido.totalCentavos / 100), "compra-total"));
+                cartao.append(itens);
+                // Pedidos antigos não têm cupom e continuam legíveis.
+                if (pedido.cupom && Number.isSafeInteger(pedido.descontoCentavos)) {
+                    cartao.append(elemento("p",
+                        "Cupom " + pedido.cupom + ": −" + moeda.format(pedido.descontoCentavos / 100),
+                        "compra-pagamento"
+                    ));
+                }
+                cartao.append(elemento("p", "Total: " + moeda.format(pedido.totalCentavos / 100), "compra-total"));
+                const repetir = elemento("button", "Comprar de novo", "nav-btn");
+                repetir.type = "button";
+                repetir.addEventListener("click", () => {
+                    window.dispatchEvent(new CustomEvent("repetir-pedido", { detail: pedido.itens }));
+                });
+                cartao.append(repetir);
                 conteudo.append(cartao);
             }
             lista.replaceChildren(conteudo);
@@ -84,6 +83,7 @@ const historicoCompras = (() => {
     }
 
     function abrir() {
+        document.getElementById("mensagem-recompra").textContent = "";
         mostrar();
         if (!painel.open) painel.showModal();
     }

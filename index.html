@@ -105,6 +105,7 @@
         <dialog id="carrinho" class="carrinho painel-carrinho">
             <button type="button" id="fechar-carrinho" class="fechar-painel" aria-label="Fechar carrinho">×</button>
             <h2>🛒 Meu Carrinho</h2>
+            <p id="mensagem-carrinho" role="status"></p>
             <div id="lista-carrinho">
                 <p class="mensagem-vazia">Seu carrinho está vazio.</p>
             </div>
@@ -123,6 +124,17 @@
  <label>Nome completo<input name="nome" required autocomplete="off"></label>
  <label>Endereço de entrega<input name="endereco" required autocomplete="off"></label>
  <label>Forma de pagamento<select name="pagamento" required><option value="">Selecione</option><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label>
+ <div class="cupom-checkout">
+    <label for="codigo-cupom">Cupom de desconto</label>
+    <div class="cupom-acoes">
+        <input id="codigo-cupom" type="text" placeholder="Ex.: ADEGA10" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="mensagem-cupom">
+        <button type="button" class="nav-btn" id="aplicar-cupom">Aplicar</button>
+        <button type="button" class="nav-btn" id="remover-cupom" hidden>Remover</button>
+    </div>
+    <p id="mensagem-cupom" role="status"></p>
+ </div>
+ <p>Subtotal: <strong id="subtotal-checkout"></strong></p>
+ <p id="linha-desconto" hidden>Desconto: <strong id="desconto-checkout"></strong></p>
  <p>Total: <strong id="total-checkout"></strong></p>
  <p id="erro-pedido" class="erro-pedido" role="alert" hidden></p>
  <button class="btn-comprar" type="submit">Confirmar pedido simulado</button>
@@ -140,6 +152,7 @@
     <button type="button" id="fechar-compras" class="fechar-painel" aria-label="Fechar minhas compras" autofocus>×</button>
     <h2 id="titulo-compras">🧾 Minhas compras</h2>
     <p class="nota-teste">Pedidos simulados, salvos apenas neste navegador. Nenhuma cobrança é feita.</p>
+    <p id="mensagem-recompra" role="status"></p>
     <div id="lista-compras"></div>
 </dialog>
 
@@ -150,6 +163,7 @@
     </footer>
 
     <script src="assets/js/catalogo.js"></script>
+    <script src="assets/js/resumo-pedido.js"></script>
     <script src="assets/js/historico-compras.js"></script>
     <script src="assets/js/scriptIndex.js"></script>
 

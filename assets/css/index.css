@@ -751,3 +751,16 @@ button.nav-btn:hover { background: var(--dourado); }
 .compra-itens li span { overflow-wrap: anywhere; }
 .compra-total { text-align: right; margin: 10px 0 0; font-weight: bold; }
 .checkout .erro-pedido { color: #ffbdbd; font-size: .875rem; }
+
+.checkout .cupom-checkout label { margin: 0 0 .4rem; }
+.checkout .cupom-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.checkout .cupom-acoes input { flex: 1 1 10rem; min-width: 0; margin: 0; }
+.checkout .cupom-acoes [hidden] { display: none; }
+.checkout #mensagem-cupom { text-align: left; font-size: .875rem; margin: .4rem 0 0; }
+.checkout #mensagem-cupom:empty { margin: 0; }
+.checkout #mensagem-cupom[data-erro="true"] { color: #ffbdbd; }
+
+.produto .estoque-esgotado { color: #ffbdbd; font-weight: 700; }
+.produto .btn-comprar:disabled, .controles-carrinho button:disabled { opacity: .55; cursor: not-allowed; }
+#mensagem-carrinho:empty, #mensagem-recompra:empty { display: none; }
+#mensagem-carrinho, #mensagem-recompra { white-space: pre-line; font-size: .9rem; }
