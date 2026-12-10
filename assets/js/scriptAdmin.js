@@ -158,6 +158,16 @@ formCadastro.addEventListener("submit", async (event) => {
             .replace(/[^\d.]/g, "")
     );
 
+    const dataOferta = document.getElementById("data-oferta").value;
+    const valorOferta = document.getElementById("preco-oferta").value;
+    const precoOferta = Number(valorOferta);
+    if ((dataOferta || valorOferta) && (!dataOferta || !valorOferta ||
+        !Number.isFinite(precoOferta) || precoOferta < 0.01 ||
+        Math.round(precoOferta * 100) >= Math.round(preco * 100))) {
+        alert("Preencha a data e informe um preço promocional menor que o preço normal.");
+        return;
+    }
+
     const categoria = document.getElementById("categoria").value.trim();
     const campoEstoque = document.getElementById("estoque");
     const estoque = Number(campoEstoque.value);
@@ -204,6 +214,7 @@ formCadastro.addEventListener("submit", async (event) => {
         preco,
         categoria,
         estoque,
+        ofertaDoDia: dataOferta ? { data: dataOferta, preco: precoOferta } : null,
         imagem
     };
 
@@ -296,6 +307,14 @@ function carregarProdutos() {
             }
         );
 
+        if (produto.ofertaDoDia) {
+            const oferta = produto.ofertaDoDia;
+            const detalhe = document.createElement("small");
+            const dataFormatada = oferta.data.split("-").reverse().join("/");
+            detalhe.textContent = "Oferta " + dataFormatada + ": " + oferta.preco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            colunaPreco.append(document.createElement("br"), detalhe);
+        }
+
         // Categoria
         const colunaCategoria = document.createElement("td");
         colunaCategoria.textContent = produto.categoria;
@@ -352,6 +371,8 @@ function editarProduto(index) {
     document.getElementById("preco").value = produto.preco;
     document.getElementById("categoria").value = produto.categoria;
     document.getElementById("estoque").value = window.Catalogo.obterEstoque(produto);
+    document.getElementById("data-oferta").value = produto.ofertaDoDia?.data || "";
+    document.getElementById("preco-oferta").value = produto.ofertaDoDia?.preco ?? "";
 
     isEditando = index;
     imagemSelecionada = null;

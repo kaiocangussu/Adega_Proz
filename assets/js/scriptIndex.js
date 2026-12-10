@@ -47,7 +47,9 @@ function salvarDados(chave, dados) {
 // IDENTIFICAÇÃO DOS PRODUTOS
 // ======================================
 
-const { obterIdProduto, obterEstoque } = window.Catalogo;
+const { obterIdProduto, obterEstoque, dataDeHoje, ofertaAtiva, precoAtual } = window.Catalogo;
+const destaqueOfertas = document.getElementById("destaque-ofertas");
+const verOfertasDoDia = document.getElementById("ver-ofertas-do-dia");
 
 // ======================================
 // FORMATAÇÃO
@@ -115,9 +117,13 @@ function criarCartaoProduto(produto) {
     artigo.appendChild(
         criarElemento("p", "", `Categoria: ${produto.categoria || "Não informada"}`)
     );
-    artigo.appendChild(
-        criarElemento("div", "preco", formatarPreco(produto.preco))
-    );
+    const preco = criarElemento("div", "preco");
+    if (ofertaAtiva(produto)) {
+        artigo.appendChild(criarElemento("span", "selo-oferta", "Promoção do Dia"));
+        preco.appendChild(criarElemento("del", "preco-anterior", formatarPreco(produto.preco)));
+    }
+    preco.appendChild(criarElemento("span", "", formatarPreco(precoAtual(produto))));
+    artigo.appendChild(preco);
 
     const estoque = obterEstoque(produto);
     if (!estoque) artigo.appendChild(criarElemento("p", "estoque-esgotado", "Esgotado"));
@@ -144,6 +150,9 @@ function carregarProdutos() {
     if (!listaProdutos) return;
 
     const produtos = window.Catalogo.listar();
+    const hoje = dataDeHoje();
+    const temOfertas = produtos.some(produto => ofertaAtiva(produto, hoje) && obterEstoque(produto) > 0);
+    destaqueOfertas.hidden = !temOfertas;
 
     const pesquisa = pesquisaProduto
         ? pesquisaProduto.value.trim().toLowerCase()
@@ -175,19 +184,25 @@ function carregarProdutos() {
         switch (ordenarPreco.value) {
             case "menor":
                 produtosOrdenados.sort(
-                    (a, b) => Number(a.preco) - Number(b.preco)
+                    (a, b) => precoAtual(a, hoje) - precoAtual(b, hoje)
                 );
                 break;
 
             case "maior":
                 produtosOrdenados.sort(
-                    (a, b) => Number(b.preco) - Number(a.preco)
+                    (a, b) => precoAtual(b, hoje) - precoAtual(a, hoje)
                 );
                 break;
 
             case "promocao":
                 produtosOrdenados = produtosOrdenados.filter(
-                    produto => produto.promocao === true
+                    produto => produto.promocao === true || ofertaAtiva(produto, hoje)
+                );
+                break;
+
+            case "oferta-do-dia":
+                produtosOrdenados = produtosOrdenados.filter(
+                    produto => ofertaAtiva(produto, hoje) && obterEstoque(produto) > 0
                 );
                 break;
         }
@@ -201,7 +216,9 @@ function carregarProdutos() {
             "mensagem-vazia",
             produtos.length === 0
                 ? "Nenhum produto cadastrado ainda."
-                : "Nenhum produto encontrado."
+                : ordenarPreco.value === "oferta-do-dia" && !temOfertas
+                    ? "Nenhuma oferta disponível hoje."
+                    : "Nenhum produto encontrado."
         );
         listaProdutos.appendChild(mensagem);
         atualizarContadores();
@@ -346,7 +363,7 @@ function carregarCarrinho() {
         const produtoAtual = catalogo.find(produto => obterIdProduto(produto) === String(item.id));
         const produto = produtoAtual || item.produto || {};
         const quantidade = Math.max(1, Number(item.quantidade) || 1);
-        const precoUnitario = Number(produto.preco) || 0;
+        const precoUnitario = (produtoAtual ? precoAtual(produtoAtual) : Number(produto.preco)) || 0;
         const subtotal = precoUnitario * quantidade;
 
         total += subtotal;
@@ -493,10 +510,12 @@ if (ordenarPreco) {
 
 window.addEventListener("storage", event => {
     if ([window.Catalogo.CHAVE, CHAVE_FAVORITOS, CHAVE_CARRINHO].includes(event.key)) {
+        const anterior = totalCheckoutExibido;
         carregarProdutos();
         carregarFavoritos();
         carregarCarrinho();
         atualizarContadores();
+        if (checkout.open && anterior !== totalCheckoutExibido) avisarMudancaDeTotal();
     }
 });
 
@@ -510,6 +529,7 @@ const painelCompras = document.getElementById("minhas-compras");
 
 function prepararCarrinho(carrinho, catalogo) {
     const quantidades = new Map();
+    const hoje = dataDeHoje();
     return carrinho.map(item => {
         const id = String(item.id);
         const produto = catalogo.find(atual => obterIdProduto(atual) === id);
@@ -519,7 +539,7 @@ function prepararCarrinho(carrinho, catalogo) {
             throw new Error("Revise a disponibilidade de " + (produto?.nome || item.produto?.nome || "um item") + " no carrinho.");
         }
         quantidades.set(id, acumulado);
-        return { id, produto, quantidade };
+        return { id, produto: { ...produto, preco: precoAtual(produto, hoje) }, quantidade };
     });
 }
 
@@ -570,6 +590,7 @@ const mensagemCupom = document.getElementById("mensagem-cupom");
 const botaoAplicarCupom = document.getElementById("aplicar-cupom");
 const botaoRemoverCupom = document.getElementById("remover-cupom");
 let cupomAplicado = "";
+let totalCheckoutExibido = null;
 
 function mostrarMensagemCupom(mensagem, erro = false) {
     mensagemCupom.textContent = mensagem;
@@ -629,7 +650,10 @@ campoCupom.addEventListener("keydown", event => {
     }
 });
 
-function abrirCarrinho() { if (!painel.open) painel.showModal(); }
+function abrirCarrinho() {
+    carregarCarrinho();
+    if (!painel.open) painel.showModal();
+}
 document.getElementById("carrinho-flutuante").addEventListener("click", abrirCarrinho);
 document.getElementById("nav-carrinho").addEventListener("click", event => { event.preventDefault(); abrirCarrinho(); });
 document.getElementById("fechar-carrinho").addEventListener("click", () => painel.close());
@@ -648,12 +672,18 @@ function atualizarFlutuante() {
         desconto.textContent = "−" + formatarPreco(resumo.descontoCentavos / 100);
         linhaDesconto.hidden = !resumo.cupom;
         total.textContent = formatarPreco(resumo.totalCentavos / 100);
+        totalCheckoutExibido = resumo.totalCentavos;
     } catch {
         subtotal.textContent = total.textContent = "Indisponível";
+        totalCheckoutExibido = null;
         linhaDesconto.hidden = true;
     }
 }
 const erroPedido = document.getElementById("erro-pedido");
+function avisarMudancaDeTotal() {
+    erroPedido.textContent = "O total mudou. Confira o novo valor antes de confirmar.";
+    erroPedido.hidden = false;
+}
 finalizar.addEventListener("click", () => {
     const itens = obterCarrinho();
     if (!itens.length) return;
@@ -678,11 +708,18 @@ document.getElementById("form-pedido").addEventListener("submit", event => {
     const pagamento = event.currentTarget.elements.pagamento.value;
     const produtosAnteriores = window.Catalogo.listar();
     let itens;
+    let totalAtual;
     try {
         itens = prepararCarrinho(carrinho, produtosAnteriores);
+        totalAtual = resumoPedido.calcular(itens, cupomAplicado).totalCentavos;
     } catch (erro) {
         erroPedido.textContent = erro.message;
         erroPedido.hidden = false;
+        return;
+    }
+    if (totalAtual !== totalCheckoutExibido) {
+        atualizarFlutuante();
+        avisarMudancaDeTotal();
         return;
     }
     let pedido;
@@ -725,3 +762,25 @@ carregarProdutos();
 carregarFavoritos();
 carregarCarrinho();
 atualizarContadores();
+
+verOfertasDoDia.addEventListener("click", () => {
+    pesquisaProduto.value = "";
+    document.querySelector(".categoria").click(); // A primeira categoria é Todos.
+    ordenarPreco.value = "oferta-do-dia";
+    carregarProdutos();
+});
+
+let dataDaVitrine = dataDeHoje();
+function atualizarNaViradaDoDia() {
+    const hoje = dataDeHoje();
+    if (hoje === dataDaVitrine) return;
+    dataDaVitrine = hoje;
+    const anterior = totalCheckoutExibido;
+    carregarProdutos();
+    carregarFavoritos();
+    carregarCarrinho();
+    atualizarContadores();
+    if (checkout.open && anterior !== totalCheckoutExibido) avisarMudancaDeTotal();
+}
+document.addEventListener("visibilitychange", atualizarNaViradaDoDia);
+setInterval(atualizarNaViradaDoDia, 5000);

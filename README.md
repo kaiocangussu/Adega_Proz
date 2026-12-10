@@ -16,3 +16,7 @@ No checkout simulado, use `ADEGA10` e clique em **Aplicar** para ganhar 10% de d
 ## Estoque e recompra
 
 O painel permite informar o estoque por produto. Produtos antigos sem estoque cadastrado começam com 10 unidades nesta demo. O carrinho respeita a quantidade disponível e confirmar o pedido simulado dá baixa no estoque. Em **Minhas compras**, **Comprar de novo** usa o catálogo e os preços atuais, sem repetir o cupom nem confirmar uma nova compra. Se houver menos unidades disponíveis, adiciona as que couberem e avisa. Pedidos antigos sem ID só são associados quando há um único produto com o mesmo nome. Tudo roda no navegador; não é um controle de estoque para vendas reais.
+
+## Promoção do Dia
+
+No painel, edite um produto e preencha a data da oferta e o preço promocional, menor que o normal. A oferta vale nesse dia, pelo horário de Brasília, e o preço normal volta depois. Na loja, a oferta tem destaque e pode ser filtrada em **Promoção do Dia**. O carrinho e o checkout usam o preço vigente; pedidos antigos preservam o valor pago. O cupom acadêmico `ADEGA10` pode ser usado sobre o preço promocional. A configuração é local ao navegador, como o restante do catálogo.

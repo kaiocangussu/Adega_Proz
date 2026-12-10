@@ -764,3 +764,7 @@ button.nav-btn:hover { background: var(--dourado); }
 .produto .btn-comprar:disabled, .controles-carrinho button:disabled { opacity: .55; cursor: not-allowed; }
 #mensagem-carrinho:empty, #mensagem-recompra:empty { display: none; }
 #mensagem-carrinho, #mensagem-recompra { white-space: pre-line; font-size: .9rem; }
+
+.destaque-ofertas:not([hidden]) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid #ab7944; border-radius: .6rem; }
+.produto .selo-oferta { color: #ffdc92; font-weight: 700; }
+.produto .preco-anterior { display: block; font-size: .875rem; opacity: .8; }

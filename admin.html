@@ -46,6 +46,14 @@
             <input id="estoque" type="number" min="0" step="1" value="10" required>
         </div>
 
+        <div>
+            <label for="data-oferta">Promoção do Dia: data</label>
+            <input id="data-oferta" type="date" aria-describedby="ajuda-oferta">
+            <label for="preco-oferta">Preço promocional (R$)</label>
+            <input id="preco-oferta" type="number" min="0.01" step="0.01" placeholder="Ex.: 39,90" aria-describedby="ajuda-oferta">
+            <small id="ajuda-oferta">Preencha os dois campos para programar a oferta no horário de Brasília. Deixe ambos vazios para desativar.</small>
+        </div>
+
         <div class="campo-imagem">
             <label for="imagemProduto">Foto do Produto</label>
 

@@ -32,6 +32,26 @@ window.Catalogo = (() => {
         return Number.isSafeInteger(produto.estoque) && produto.estoque >= 0 ? produto.estoque : 0;
     }
 
+    const calendario = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit"
+    });
+
+    function dataDeHoje(agora = new Date()) {
+        const partes = Object.fromEntries(calendario.formatToParts(agora).map(({ type, value }) => [type, value]));
+        return partes.year + "-" + partes.month + "-" + partes.day;
+    }
+
+    function ofertaAtiva(produto, data = dataDeHoje()) {
+        const oferta = produto.ofertaDoDia;
+        const preco = Number(produto.preco);
+        return !!oferta && oferta.data === data && Number.isFinite(oferta.preco)
+            && oferta.preco > 0 && oferta.preco < preco;
+    }
+
+    function precoAtual(produto, data = dataDeHoje()) {
+        return ofertaAtiva(produto, data) ? produto.ofertaDoDia.preco : Number(produto.preco);
+    }
+
     function listar() {
         try {
             const produtos = JSON.parse(localStorage.getItem(CHAVE));
@@ -57,7 +77,7 @@ window.Catalogo = (() => {
         }
     }
 
-    return { CHAVE, listar, salvar, iniciar, obterIdProduto, obterEstoque };
+    return { CHAVE, listar, salvar, iniciar, obterIdProduto, obterEstoque, dataDeHoje, ofertaAtiva, precoAtual };
 })();
 
 window.Catalogo.iniciar();

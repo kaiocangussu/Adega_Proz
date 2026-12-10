@@ -81,11 +81,16 @@
         <option value="menor">Menor preço</option>
         <option value="maior">Maior preço</option>
         <option value="promocao">Promoções</option>
+        <option value="oferta-do-dia">Promoção do Dia</option>
     </select>
 </div>
 
         <!-- O JavaScript monta os cartões a partir do catálogo salvo. -->
         <p class="descricao-secao">Projeto acadêmico com catálogo fictício. Nenhum pedido é enviado e nenhuma cobrança é feita.</p>
+        <div id="destaque-ofertas" class="destaque-ofertas" hidden>
+            <strong>Promoção do Dia</strong>
+            <button type="button" class="nav-btn" id="ver-ofertas-do-dia">Ver ofertas de hoje</button>
+        </div>
         <div id="lista-produtos" class="produtos"></div>
         <noscript>Ative o JavaScript para visualizar o catálogo de demonstração.</noscript>
 
