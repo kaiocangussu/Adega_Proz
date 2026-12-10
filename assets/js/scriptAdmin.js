@@ -15,22 +15,6 @@ let isEditando = null;
 let imagemSelecionada = null;
 
 // ======================================
-// LOCAL STORAGE
-// ======================================
-
-function obterProdutos() {
-    try {
-        return JSON.parse(localStorage.getItem("Produtos")) || [];
-    } catch {
-        return [];
-    }
-}
-
-function salvarProdutos(produtos) {
-    localStorage.setItem("Produtos", JSON.stringify(produtos));
-}
-
-// ======================================
 // COMPRIMIR IMAGEM
 // ======================================
 
@@ -186,7 +170,7 @@ formCadastro.addEventListener("submit", async (event) => {
         return;
     }
 
-    const produtos = obterProdutos();
+    const produtos = window.Catalogo.listar();
 
     const produtoAnterior = isEditando !== null
         ? produtos[isEditando]
@@ -229,7 +213,7 @@ formCadastro.addEventListener("submit", async (event) => {
 
     try {
 
-        salvarProdutos(produtos);
+        window.Catalogo.salvar(produtos);
 
         alert("Produto salvo com sucesso!");
 
@@ -253,7 +237,7 @@ formCadastro.addEventListener("submit", async (event) => {
 
 function carregarProdutos() {
 
-    const produtos = obterProdutos();
+    const produtos = window.Catalogo.listar();
 
     listaProdutos.innerHTML = "";
 
@@ -349,7 +333,7 @@ function carregarProdutos() {
 
 function editarProduto(index) {
 
-    const produtos = obterProdutos();
+    const produtos = window.Catalogo.listar();
 
     const produto = produtos[index];
 
@@ -393,11 +377,11 @@ function excluirProduto(index) {
         return;
     }
 
-    const produtos = obterProdutos();
+    const produtos = window.Catalogo.listar();
 
     produtos.splice(index, 1);
 
-    salvarProdutos(produtos);
+    window.Catalogo.salvar(produtos);
 
     if (isEditando === index) {
 

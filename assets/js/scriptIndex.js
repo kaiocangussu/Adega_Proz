@@ -9,7 +9,6 @@ const ordenarPreco = document.getElementById("ordenarPreco");
 const listaFavoritos = document.getElementById("lista-favoritos");
 const listaCarrinho = document.getElementById("lista-carrinho");
 
-const CHAVE_PRODUTOS = "Produtos";
 const CHAVE_FAVORITOS = "Favoritos";
 const CHAVE_CARRINHO = "Carrinho";
 
@@ -28,11 +27,6 @@ function lerLocalStorage(chave, valorPadrao) {
         console.error(`Não foi possível ler ${chave}:`, erro);
         return valorPadrao;
     }
-}
-
-function obterProdutos() {
-    const produtos = lerLocalStorage(CHAVE_PRODUTOS, []);
-    return Array.isArray(produtos) ? produtos : [];
 }
 
 function obterFavoritos() {
@@ -163,7 +157,7 @@ function criarCartaoProduto(produto) {
 function carregarProdutos() {
     if (!listaProdutos) return;
 
-    const produtos = obterProdutos();
+    const produtos = window.Catalogo.listar();
 
     const pesquisa = pesquisaProduto
         ? pesquisaProduto.value.trim().toLowerCase()
@@ -258,7 +252,7 @@ function alternarFavorito(id) {
 function carregarFavoritos() {
     if (!listaFavoritos) return;
 
-    const produtos = obterProdutos();
+    const produtos = window.Catalogo.listar();
     const idsFavoritos = obterFavoritos();
 
     listaFavoritos.innerHTML = "";
@@ -288,7 +282,7 @@ function carregarFavoritos() {
 // ======================================
 
 function adicionarAoCarrinho(id) {
-    const produto = obterProdutos().find(
+    const produto = window.Catalogo.listar().find(
         item => obterIdProduto(item) === id
     );
 
@@ -501,7 +495,7 @@ if (ordenarPreco) {
 // ======================================
 
 window.addEventListener("storage", event => {
-    if ([CHAVE_PRODUTOS, CHAVE_FAVORITOS, CHAVE_CARRINHO].includes(event.key)) {
+    if ([window.Catalogo.CHAVE, CHAVE_FAVORITOS, CHAVE_CARRINHO].includes(event.key)) {
         carregarProdutos();
         carregarFavoritos();
         carregarCarrinho();
